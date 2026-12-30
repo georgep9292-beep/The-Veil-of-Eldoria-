@@ -26,12 +26,6 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-renderer.domElement.style.position = 'fixed';
-renderer.domElement.style.inset = '0';
-renderer.domElement.style.width = '100%';
-renderer.domElement.style.height = '100%';
-renderer.domElement.style.touchAction = 'none';
-
 document.body.style.margin = '0';
 document.body.style.overflow = 'hidden';
 document.body.appendChild(renderer.domElement);
@@ -63,7 +57,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// COLLISION SYSTEM
+// COLLISIONS
 const collisions = new CollisionSystem();
 
 // BUILDING CREATOR
@@ -153,8 +147,7 @@ for (let i = 0; i < 15; i++) {
   const z = 65 + Math.cos(angle) * 30;
 
   building(
-    x, z,
-    9,
+    x, z, 9,
     8 + (i % 3) * 2,
     9,
     villageColours[i % villageColours.length]
@@ -164,13 +157,13 @@ for (let i = 0; i < 15; i++) {
 // PLAYER
 const player = new Player(scene, camera);
 
-// CAMERA SYSTEM
+// CAMERA
 const gameCamera = new GameCamera(camera, player);
 
-// IPAD AND PC CONTROLS
+// CONTROLS
 const controls = new GameControls(player);
 
-// GAME LOOP
+// LOOP
 const clock = new THREE.Clock();
 
 function animate() {
@@ -178,25 +171,8 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
-  // Remember previous position
-  const previous = player.position.clone();
+  player.update(delta, collisions);
 
-  // Move player
-  player.update(delta);
-
-  // Check collisions
-  if (
-    collisions.isBlocked(
-      player.position.x,
-      player.position.z,
-      player.radius
-    )
-  ) {
-    player.position.copy(previous);
-    player.group.position.copy(previous);
-  }
-
-  // Keep player inside the world
   player.position.x = THREE.MathUtils.clamp(
     player.position.x, -220, 220
   );
@@ -207,7 +183,6 @@ function animate() {
 
   player.group.position.copy(player.position);
 
-  // Update camera
   gameCamera.update();
 
   renderer.render(scene, camera);
@@ -219,6 +194,5 @@ animate();
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-
   renderer.setSize(innerWidth, innerHeight);
 });
