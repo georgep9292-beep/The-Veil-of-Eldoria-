@@ -5,11 +5,16 @@ import { Player } from './player.js';
 import { GameCamera } from './camera.js';
 import { GameControls } from './controls.js';
 import { CollisionSystem } from './collision.js';
+import { GameWorld } from './world.js';
 
 // SCENE
 const scene = new THREE.Scene();
+
 scene.background = new THREE.Color(0x9aafbd);
 scene.fog = new THREE.Fog(0x9aafbd, 90, 350);
+
+// WORLD
+const world = new GameWorld(scene);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
@@ -24,21 +29,31 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true
 });
 
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(
+  window.innerWidth,
+  window.innerHeight
+);
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 2)
+);
+
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 document.body.style.margin = '0';
 document.body.style.overflow = 'hidden';
+
 document.body.appendChild(renderer.domElement);
 
 // LIGHTING
-scene.add(new THREE.HemisphereLight(
-  0xc9dcff,
-  0x55503b,
-  2
-));
+scene.add(
+  new THREE.HemisphereLight(
+    0xc9dcff,
+    0x55503b,
+    2
+  )
+);
 
 const sunlight = new THREE.DirectionalLight(
   0xffe5bd,
@@ -48,22 +63,10 @@ const sunlight = new THREE.DirectionalLight(
 sunlight.position.set(-40, 70, 30);
 sunlight.castShadow = true;
 sunlight.shadow.mapSize.set(2048, 2048);
+
 scene.add(sunlight);
 
-// GROUND
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(450, 450),
-  new THREE.MeshStandardMaterial({
-    color: 0x526b43,
-    roughness: 1
-  })
-);
-
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// COLLISION SYSTEM
+// COLLISIONS
 const collisions = new CollisionSystem();
 
 // BUILDING CREATOR
@@ -81,10 +84,15 @@ function building(x, z, width, height, depth, colour) {
   walls.position.y = height / 2;
   walls.castShadow = true;
   walls.receiveShadow = true;
+
   group.add(walls);
 
   const roof = new THREE.Mesh(
-    new THREE.ConeGeometry(width * 0.85, height * 0.55, 4),
+    new THREE.ConeGeometry(
+      width * 0.85,
+      height * 0.55,
+      4
+    ),
     new THREE.MeshStandardMaterial({
       color: 0x45413c,
       roughness: 0.9
@@ -94,9 +102,11 @@ function building(x, z, width, height, depth, colour) {
   roof.position.y = height + height * 0.27;
   roof.rotation.y = Math.PI / 4;
   roof.castShadow = true;
+
   group.add(roof);
 
   group.position.set(x, 0, z);
+
   scene.add(group);
 
   collisions.addBox(x, z, width, depth);
@@ -104,7 +114,7 @@ function building(x, z, width, height, depth, colour) {
   return group;
 }
 
-// MAIN CASTLE
+// CASTLE
 building(0, -55, 42, 30, 36, 0x827d70);
 
 // CASTLE TOWERS
@@ -113,14 +123,14 @@ for (const x of [-19, 19]) {
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(4, 5, 42, 12),
       new THREE.MeshStandardMaterial({
-        color: 0x77766c,
-        roughness: 0.9
+        color: 0x77766c
       })
     );
 
     tower.position.set(x, 21, z);
     tower.castShadow = true;
     tower.receiveShadow = true;
+
     scene.add(tower);
 
     collisions.addCircle(x, z, 5);
@@ -134,6 +144,7 @@ for (const x of [-19, 19]) {
 
     roof.position.set(x, 48, z);
     roof.castShadow = true;
+
     scene.add(roof);
   }
 }
@@ -166,14 +177,14 @@ for (let i = 0; i < 15; i++) {
 // PLAYER
 const player = new Player(scene, camera);
 
-// CAMERA
+// CAMERA CONTROLS
 const gameCamera = new GameCamera(
   camera,
   player,
   renderer.domElement
 );
 
-// CONTROLS
+// JOYSTICK AND CONTROLS
 const controls = new GameControls(player);
 
 // GAME LOOP
@@ -182,7 +193,10 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
 
-  const delta = Math.min(clock.getDelta(), 0.05);
+  const delta = Math.min(
+    clock.getDelta(),
+    0.05
+  );
 
   player.update(delta, collisions);
 
@@ -209,7 +223,9 @@ animate();
 
 // RESIZE
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
 
   renderer.setSize(
