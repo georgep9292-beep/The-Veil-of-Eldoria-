@@ -1,4 +1,3 @@
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 export class GameWorld {
@@ -12,21 +11,26 @@ export class GameWorld {
     this.createPond();
   }
 
-  createTerrain() {
-    const geometry = new THREE.PlaneGeometry(
-      450, 450, 100, 100
+  getHeight(x, z) {
+    return (
+      Math.sin(x * 0.025) * 2.5 +
+      Math.cos(-z * 0.03) * 2 +
+      Math.sin((x - z) * 0.018) * 2
     );
+  }
 
+  createTerrain() {
+    const geometry = new THREE.PlaneGeometry(450, 450, 100, 100);
     const positions = geometry.attributes.position;
 
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
-      const y = positions.getY(i);
+      const localY = positions.getY(i);
 
       const height =
         Math.sin(x * 0.025) * 2.5 +
-        Math.cos(y * 0.03) * 2 +
-        Math.sin((x + y) * 0.018) * 2;
+        Math.cos(localY * 0.03) * 2 +
+        Math.sin((x + localY) * 0.018) * 2;
 
       positions.setZ(i, height);
     }
@@ -43,6 +47,8 @@ export class GameWorld {
 
     terrain.rotation.x = -Math.PI / 2;
     terrain.receiveShadow = true;
+    terrain.name = 'WalkableTerrain';
+
     this.scene.add(terrain);
   }
 
@@ -107,8 +113,11 @@ export class GameWorld {
       leaves.position.y = 8;
       tree.add(leaves);
 
-      tree.position.set(x, 0, z);
-      tree.castShadow = true;
+      tree.position.set(x, this.getHeight(x, z), z);
+
+      tree.traverse(object => {
+        if (object.isMesh) object.castShadow = true;
+      });
 
       this.scene.add(tree);
       this.objects.push(tree);
@@ -126,10 +135,13 @@ export class GameWorld {
     );
 
     pond.rotation.x = -Math.PI / 2;
-    pond.position.set(65, 0.15, 5);
+    pond.position.set(
+      65,
+      this.getHeight(65, 5) + 0.15,
+      5
+    );
 
     this.scene.add(pond);
     this.objects.push(pond);
   }
 }
-
