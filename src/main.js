@@ -79,37 +79,76 @@ function building(x, z, width, height, depth, colour) {
 
   group.position.set(x, 0, z);
   scene.add(group);
+
   collisions.addBox(x, z, width, depth);
 
   return group;
 }
 
-// DELUXE CASTLE MODEL
+// ======================================
+// DELUXE CASTLE - TWO CONNECTED PARTS
+// ======================================
+
 const castleLoader = new GLTFLoader();
 
-castleLoader.load(
-  './eldoria_castle_deluxe_interior.glb',
-  (gltf) => {
-    const castleModel = gltf.scene;
-    castleModel.position.set(0, 0, -55);
+let castlePartsLoaded = 0;
 
-    castleModel.traverse((object) => {
-      if (object.isMesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
+function loadCastlePart(filename) {
+  castleLoader.load(
+    filename,
+
+    (gltf) => {
+      const castleModel = gltf.scene;
+
+      // Both parts use exactly the same position
+      castleModel.position.set(0, 0, -55);
+
+      castleModel.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+        }
+      });
+
+      scene.add(castleModel);
+
+      castlePartsLoaded++;
+
+      console.log(
+        filename + ' loaded successfully!'
+      );
+
+      if (castlePartsLoaded === 2) {
+        console.log('COMPLETE CASTLE LOADED!');
       }
-    });
+    },
 
-    scene.add(castleModel);
-    console.log('Deluxe castle loaded!');
-  },
-  undefined,
-  (error) => {
-    console.error('Castle loading failed:', error);
-  }
-);
+    (progress) => {
+      if (progress.total > 0) {
+        console.log(
+          filename,
+          Math.round(progress.loaded / progress.total * 100) + '%'
+        );
+      }
+    },
 
+    (error) => {
+      console.error(
+        'Castle loading failed: ' + filename,
+        error
+      );
+    }
+  );
+}
+
+// Load both halves
+loadCastlePart('./eldoria_castle_part_1.glb');
+loadCastlePart('./eldoria_castle_part_2.glb');
+
+// ======================================
 // VILLAGE
+// ======================================
+
 const villageColours = [
   0x92745a,
   0x82765d,
@@ -120,6 +159,7 @@ const villageColours = [
 
 for (let i = 0; i < 15; i++) {
   const angle = i * Math.PI * 2 / 15;
+
   const x = Math.sin(angle) * 55;
   const z = 65 + Math.cos(angle) * 30;
 
@@ -133,7 +173,10 @@ for (let i = 0; i < 15; i++) {
   );
 }
 
+// ======================================
 // PLAYER
+// ======================================
+
 const player = new Player(scene, camera);
 
 // CAMERA
@@ -146,7 +189,10 @@ const gameCamera = new GameCamera(
 // CONTROLS
 const controls = new GameControls(player);
 
+// ======================================
 // GAME LOOP
+// ======================================
+
 const clock = new THREE.Clock();
 
 function animate() {
@@ -157,24 +203,37 @@ function animate() {
   player.update(delta, collisions);
 
   player.position.x = THREE.MathUtils.clamp(
-    player.position.x, -220, 220
+    player.position.x,
+    -220,
+    220
   );
 
   player.position.z = THREE.MathUtils.clamp(
-    player.position.z, -220, 220
+    player.position.z,
+    -220,
+    220
   );
 
   player.group.position.copy(player.position);
 
   gameCamera.update();
+
   renderer.render(scene, camera);
 }
 
 animate();
 
+// ======================================
 // RESIZE
+// ======================================
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
