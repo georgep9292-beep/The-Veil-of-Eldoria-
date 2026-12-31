@@ -13,7 +13,10 @@ scene.fog = new THREE.Fog(0x9aafbd, 90, 350);
 
 // CAMERA
 const camera = new THREE.PerspectiveCamera(
-  75, innerWidth / innerHeight, 0.1, 600
+  75,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  600
 );
 
 // RENDERER
@@ -21,8 +24,8 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true
 });
 
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -32,11 +35,14 @@ document.body.appendChild(renderer.domElement);
 
 // LIGHTING
 scene.add(new THREE.HemisphereLight(
-  0xc9dcff, 0x55503b, 2
+  0xc9dcff,
+  0x55503b,
+  2
 ));
 
 const sunlight = new THREE.DirectionalLight(
-  0xffe5bd, 3
+  0xffe5bd,
+  3
 );
 
 sunlight.position.set(-40, 70, 30);
@@ -57,7 +63,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// COLLISIONS
+// COLLISION SYSTEM
 const collisions = new CollisionSystem();
 
 // BUILDING CREATOR
@@ -98,7 +104,7 @@ function building(x, z, width, height, depth, colour) {
   return group;
 }
 
-// CASTLE
+// MAIN CASTLE
 building(0, -55, 42, 30, 36, 0x827d70);
 
 // CASTLE TOWERS
@@ -107,7 +113,8 @@ for (const x of [-19, 19]) {
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(4, 5, 42, 12),
       new THREE.MeshStandardMaterial({
-        color: 0x77766c
+        color: 0x77766c,
+        roughness: 0.9
       })
     );
 
@@ -147,7 +154,9 @@ for (let i = 0; i < 15; i++) {
   const z = 65 + Math.cos(angle) * 30;
 
   building(
-    x, z, 9,
+    x,
+    z,
+    9,
     8 + (i % 3) * 2,
     9,
     villageColours[i % villageColours.length]
@@ -158,12 +167,16 @@ for (let i = 0; i < 15; i++) {
 const player = new Player(scene, camera);
 
 // CAMERA
-const gameCamera = new GameCamera(camera, player);
+const gameCamera = new GameCamera(
+  camera,
+  player,
+  renderer.domElement
+);
 
 // CONTROLS
 const controls = new GameControls(player);
 
-// LOOP
+// GAME LOOP
 const clock = new THREE.Clock();
 
 function animate() {
@@ -174,11 +187,15 @@ function animate() {
   player.update(delta, collisions);
 
   player.position.x = THREE.MathUtils.clamp(
-    player.position.x, -220, 220
+    player.position.x,
+    -220,
+    220
   );
 
   player.position.z = THREE.MathUtils.clamp(
-    player.position.z, -220, 220
+    player.position.z,
+    -220,
+    220
   );
 
   player.group.position.copy(player.position);
@@ -192,7 +209,11 @@ animate();
 
 // RESIZE
 window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
