@@ -39,13 +39,21 @@
       text-shadow: 0 2px 8px #000;
       pointer-events: none;
       white-space: nowrap;
+      z-index: 10;
     }
   </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
 </head>
 
 <body>
   <div id="game-title">THE VEIL OF ELDORIA</div>
-
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
