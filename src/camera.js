@@ -1,4 +1,3 @@
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
 export class GameCamera {
@@ -6,106 +5,78 @@ export class GameCamera {
     this.camera = camera;
     this.player = player;
     this.canvas = canvas;
-
-    this.mode = 'first';
+    this.mode = 'third';
     this.yaw = 0;
-    this.pitch = 0;
-
+    this.pitch = 0.16;
+    this.distance = 6.5;
+    this.height = 2.5;
     this.sensitivity = 0.004;
-    this.distance = 5;
-
     this.dragging = false;
     this.pointerId = null;
     this.lastX = 0;
     this.lastY = 0;
 
     this.camera.rotation.order = 'YXZ';
-
     this.setupLookControls();
+    this.update();
   }
 
   setupLookControls() {
     this.canvas.style.touchAction = 'none';
 
     this.canvas.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (this.pointerId !== null) return;
-
       this.dragging = true;
       this.pointerId = event.pointerId;
-
       this.lastX = event.clientX;
       this.lastY = event.clientY;
-
-      this.canvas.setPointerCapture(event.pointerId);
+      try { this.canvas.setPointerCapture(event.pointerId); } catch (_) {}
     });
 
     this.canvas.addEventListener('pointermove', event => {
-      if (!this.dragging ||
-          event.pointerId !== this.pointerId) return;
-
-      const deltaX = event.clientX - this.lastX;
-      const deltaY = event.clientY - this.lastY;
-
+      if (!this.dragging || event.pointerId !== this.pointerId) return;
+      const dx = event.clientX - this.lastX;
+      const dy = event.clientY - this.lastY;
       this.lastX = event.clientX;
       this.lastY = event.clientY;
-
-      this.yaw -= deltaX * this.sensitivity;
-      this.pitch -= deltaY * this.sensitivity;
-
+      this.yaw -= dx * this.sensitivity;
       this.pitch = THREE.MathUtils.clamp(
-        this.pitch, -1.35, 1.35
+        this.pitch - dy * this.sensitivity, -0.15, 0.85
       );
     });
 
     const release = event => {
       if (event.pointerId !== this.pointerId) return;
-
       this.dragging = false;
       this.pointerId = null;
     };
 
     this.canvas.addEventListener('pointerup', release);
     this.canvas.addEventListener('pointercancel', release);
+    this.canvas.addEventListener('lostpointercapture', release);
   }
 
   switchMode() {
-    this.mode =
-      this.mode === 'first' ? 'third' : 'first';
+    this.mode = 'third';
   }
 
   update() {
-    if (this.mode === 'first') {
-      this.camera.position.set(
-        this.player.position.x,
-        this.player.position.y + 1.8,
-        this.player.position.z
-      );
+    const target = new THREE.Vector3(
+      this.player.position.x,
+      this.player.position.y + 1.35,
+      this.player.position.z
+    );
 
-      this.camera.rotation.order = 'YXZ';
-      this.camera.rotation.set(
-        this.pitch,
-        this.yaw,
-        0
-      );
-    } else {
-      const offset = new THREE.Vector3(
-        0, 2, this.distance
-      );
+    const horizontalDistance = Math.cos(this.pitch) * this.distance;
+    const offset = new THREE.Vector3(
+      Math.sin(this.yaw) * horizontalDistance,
+      this.height + Math.sin(this.pitch) * this.distance,
+      Math.cos(this.yaw) * horizontalDistance
+    );
 
-      offset.applyAxisAngle(
-        new THREE.Vector3(0, 1, 0),
-        this.yaw
-      );
-
-      this.camera.position.copy(
-        this.player.position
-      ).add(offset);
-
-      this.camera.lookAt(
-        this.player.position.x,
-        this.player.position.y + 1.2,
-        this.player.position.z
-      );
-    }
+    const desired = target.clone().add(offset);
+    this.camera.position.lerp(desired, 0.22);
+    this.camera.lookAt(target);
   }
 }
