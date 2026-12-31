@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
@@ -8,46 +7,42 @@ import { GameControls } from './controls.js';
 import { CollisionSystem } from './collision.js';
 import { GameWorld } from './world.js';
 
-// SCENE
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9aafbd);
 scene.fog = new THREE.Fog(0x9aafbd, 90, 350);
 
-// WORLD
 const world = new GameWorld(scene);
 
-// CAMERA
 const camera = new THREE.PerspectiveCamera(
-  75,
+  70,
   window.innerWidth / window.innerHeight,
   0.1,
-  600
+  700
 );
 
-// RENDERER
 const renderer = new THREE.WebGLRenderer({
   antialias: true
 });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
 document.body.appendChild(renderer.domElement);
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(0xc9dcff, 0x55503b, 2));
+scene.add(
+  new THREE.HemisphereLight(0xc9dcff, 0x55503b, 2)
+);
 
-const sunlight = new THREE.DirectionalLight(0xffe5bd, 3);
+const sunlight = new THREE.DirectionalLight(0xffe5bd, 2.5);
 sunlight.position.set(-40, 70, 30);
 sunlight.castShadow = true;
 sunlight.shadow.mapSize.set(2048, 2048);
 scene.add(sunlight);
 
-// COLLISIONS
 const collisions = new CollisionSystem();
 
-// BUILDING CREATOR
 function building(x, z, width, height, depth, colour) {
   const group = new THREE.Group();
 
@@ -80,75 +75,97 @@ function building(x, z, width, height, depth, colour) {
   group.position.set(x, 0, z);
   scene.add(group);
 
-  collisions.addBox(x, z, width, depth);
+  collisions.addBox(
+    x,
+    z,
+    width,
+    depth,
+    0,
+    height + height * 0.55
+  );
 
   return group;
 }
 
-// ======================================
-// DELUXE CASTLE - TWO CONNECTED PARTS
-// ======================================
-
+// Load the two castle model files.
 const castleLoader = new GLTFLoader();
+let loadedParts = 0;
 
-let castlePartsLoaded = 0;
+function addCastleMeshCollisions(root) {
+  root.updateMatrixWorld(true);
+
+  root.traverse(object => {
+    if (!object.isMesh || !object.geometry) return;
+
+    if (!object.geometry.boundingBox) {
+      object.geometry.computeBoundingBox();
+    }
+
+    const bounds = new THREE.Box3().setFromObject(object);
+
+    if (bounds.isEmpty()) return;
+
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+
+    bounds.getSize(size);
+    bounds.getCenter(center);
+
+    if (size.x < 0.7 || size.z < 0.7 || size.y < 1.0) return;
+    if (size.x > 45 || size.z > 45) return;
+
+    collisions.addBox(
+      center.x,
+      center.z,
+      size.x,
+      size.z,
+      center.y - size.y / 2,
+      center.y + size.y / 2
+    );
+  });
+}
 
 function loadCastlePart(filename) {
   castleLoader.load(
     filename,
 
-    (gltf) => {
-      const castleModel = gltf.scene;
+    gltf => {
+      const model = gltf.scene;
 
-      // Both parts use exactly the same position
-      castleModel.position.set(0, 0, -55);
+      model.position.set(0, 0, -55);
 
-      castleModel.traverse((object) => {
+      model.traverse(object => {
         if (object.isMesh) {
           object.castShadow = true;
           object.receiveShadow = true;
         }
       });
 
-      scene.add(castleModel);
+      scene.add(model);
+      model.updateMatrixWorld(true);
 
-      castlePartsLoaded++;
+      addCastleMeshCollisions(model);
+
+      loadedParts++;
 
       console.log(
-        filename + ' loaded successfully!'
+        filename + ' loaded. Castle parts: ' +
+        loadedParts + '/2'
       );
-
-      if (castlePartsLoaded === 2) {
-        console.log('COMPLETE CASTLE LOADED!');
-      }
     },
 
-    (progress) => {
-      if (progress.total > 0) {
-        console.log(
-          filename,
-          Math.round(progress.loaded / progress.total * 100) + '%'
-        );
-      }
-    },
+    undefined,
 
-    (error) => {
-      console.error(
-        'Castle loading failed: ' + filename,
-        error
-      );
+    error => {
+      console.error('Could not load ' + filename, error);
     }
   );
 }
 
-// Load both halves
 loadCastlePart('./eldoria_castle_part_1.glb');
 loadCastlePart('./eldoria_castle_part_2.glb');
 
-// ======================================
-// VILLAGE
-// ======================================
-
+// Create the village.
 const villageColours = [
   0x92745a,
   0x82765d,
@@ -173,25 +190,18 @@ for (let i = 0; i < 15; i++) {
   );
 }
 
-// ======================================
-// PLAYER
-// ======================================
-
+// Create player and camera.
 const player = new Player(scene, camera);
 
-// CAMERA
 const gameCamera = new GameCamera(
   camera,
   player,
   renderer.domElement
 );
 
-// CONTROLS
-const controls = new GameControls(player);
+player.setCameraController(gameCamera);
 
-// ======================================
-// GAME LOOP
-// ======================================
+const controls = new GameControls(player);
 
 const clock = new THREE.Clock();
 
@@ -200,7 +210,7 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
-  player.update(delta, collisions);
+  player.update(delta, collisions, world);
 
   player.position.x = THREE.MathUtils.clamp(
     player.position.x,
@@ -223,13 +233,9 @@ function animate() {
 
 animate();
 
-// ======================================
-// RESIZE
-// ======================================
-
+// Resize the game when the screen changes.
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-
   camera.updateProjectionMatrix();
 
   renderer.setSize(
